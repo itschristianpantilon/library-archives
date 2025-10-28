@@ -1,12 +1,38 @@
 import { SplashScreen, Stack } from "expo-router";
 import './global.css';
-import { useEffect } from "react";
+import { useEffect, createContext, useState } from "react";
 import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler"; // ✅ import
 import { initDB } from "../constants/db";  // ✅ import DB init
 
+// ==================== AUTHENTICATION CONTEXT ====================
+export const AuthContext = createContext({
+  isAuthenticated: false,
+  userRole: null,
+  username: null,
+  login: () => {},
+  logout: () => {},
+});
+
 
 export default function RootLayout() {
+  // Authentication state
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [userRole, setUserRole] = useState(null);
+  const [username, setUsername] = useState(null);
+
+  const login = (role, user) => {
+    setIsAuthenticated(true);
+    setUserRole(role);
+    setUsername(user);
+  };
+
+  const logout = () => {
+    setIsAuthenticated(false);
+    setUserRole(null);
+    setUsername(null);
+  };
+
   const [fontsLoaded, error] = useFonts({
     "Poppins-Black": require("../assets/fonts/Poppins-Black.ttf"),
     "Poppins-Bold": require("../assets/fonts/Poppins-Bold.ttf"),
@@ -38,6 +64,7 @@ export default function RootLayout() {
   if (!fontsLoaded && !error) return null;
 
   return (
+    <AuthContext.Provider value={{ isAuthenticated, userRole, username, login, logout }}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <Stack>
           <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -48,5 +75,6 @@ export default function RootLayout() {
           <Stack.Screen name="(view)" options={{ headerShown: false }} />
         </Stack>
       </GestureHandlerRootView>
+    </AuthContext.Provider>
   );
 }
