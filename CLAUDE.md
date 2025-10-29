@@ -69,15 +69,16 @@ This is a React Native Expo application for a library archive system that allows
    - Two-screen UI: Home screen with upload instructions, form screen for data entry
    - Uses `expo-document-picker` with `type: "*/*"` to accept any file
    - Copies files to app document directory via `FileSystem.copyAsync()`, preserving original filename
-   - Stores metadata (title, author, yearPublished, type) in SQLite
+   - Stores metadata (title, author, publisher, yearPublished, type) in SQLite
    - **Upload date is auto-generated** using `new Date().toLocaleDateString()` on save
    - Supports 3 document types: `book`, `thesis`, `magazine`
-   - Form validation requires all fields + file selection before save
+   - Form validation requires all fields (title, author, publisher, yearPublished) + file selection before save
 
 2. **Document Viewing** (`app/(view)/index.jsx`):
    - Four category tabs: `book`, `thesis`, `magazine`, `reports`
    - **Reports tab is special**: Shows total counts per category + all files grouped by upload date (newest first)
-   - Search functionality via `SearchInput` component (searches title, author, yearPublished)
+   - **Export to Excel**: Compact centered button in Reports tab exports all library data to Excel file with publisher field
+   - Search functionality via `SearchInput` component (searches title, author, publisher, yearPublished)
    - Regular tabs show filtered list for that category with search support
    - Opens PDF reader on item selection, passing `filePath` and `title` as route params
    - Verifies file existence with `FileSystem.getInfoAsync()` before opening
@@ -109,6 +110,7 @@ SQLite has two tables in `library.db`:
 id INTEGER PRIMARY KEY AUTOINCREMENT
 title TEXT
 author TEXT
+publisher TEXT
 yearPublished TEXT
 type TEXT  -- "book" | "thesis" | "magazine" (NOT "reports")
 path TEXT  -- Absolute path in FileSystem.documentDirectory

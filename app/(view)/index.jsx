@@ -8,6 +8,7 @@ import SearchInput from "../../components/SearchInput";
 import CloseButton from "../../components/CloseButton";
 import { getFiles } from "../../constants/db";
 import icons from "../../constants/icons";
+import { exportToExcel } from "../../constants/exportUtils";
 
 
 
@@ -116,6 +117,7 @@ export default function ViewPage() {
     const matchesSearch = searchQuery === "" ||
       item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.author?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.publisher?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.yearPublished?.toString().includes(searchQuery);
     return matchesCategory && matchesSearch;
   });
@@ -137,6 +139,7 @@ export default function ViewPage() {
         <View className="flex-1">
           <Text className="text-xl font-bold text-black mb-2">{item.title}</Text>
           <Text className="text-gray-600 font-plight mb-1">Author: {item.author}</Text>
+          <Text className="text-gray-600 font-plight mb-1">Publisher: {item.publisher || "N/A"}</Text>
           <Text className="text-gray-600 font-plight mb-1">Year: {item.yearPublished}</Text>
 
           {item.uploadDate && (
@@ -215,8 +218,8 @@ export default function ViewPage() {
         {activeCategory === "reports" ? (
           <ScrollView className="flex-1 px-6">
             {/* Summary Totals */}
-            <View className="bg-white shadow-md rounded-lg p-6 mb-6">
-              <View className="flex-row justify-between items-center">
+            <View className="bg-white shadow-md rounded-lg p-6 mb-4">
+              <View className="flex-row justify-between items-center mb-2">
                 <Text className="text-gray-800 font-pregular text-lg"></Text>
                 <Text className="text-gray-800 font-psemibold">Total</Text>
               </View>
@@ -233,6 +236,20 @@ export default function ViewPage() {
               <View className="flex-row justify-between items-center py-1">
                 <Text className="text-gray-800 font-pregular text-lg">Magazines</Text>
                 <Text className="text-gray-800 font-psemibold mr-3">{counts.magazine}</Text>
+              </View>
+
+              {/* Divider */}
+              <View className="border-t border-gray-200 my-4" />
+
+              {/* Export to Excel Button */}
+              <View className="items-center">
+                <TouchableOpacity
+                  onPress={() => exportToExcel(items)}
+                  className="bg-[#084526] py-2.5 px-5 rounded-lg flex-row items-center justify-center shadow-sm active:opacity-80"
+                >
+                  <Text className="text-lg mr-2">📊</Text>
+                  <Text className="text-white font-psemibold text-sm">Export to Excel</Text>
+                </TouchableOpacity>
               </View>
             </View>
 
@@ -271,8 +288,9 @@ export default function ViewPage() {
                         </Text>
                           <View className="flex-row w-full items-center gap-5">
                               <Text className="text-gray-600 font-pregular text-sm">Author: {file.author}</Text>
+                              <Text className="text-gray-600 font-pregular text-sm">Publisher: {file.publisher || "N/A"}</Text>
                               <Text className="text-gray-600 font-pregular text-sm">
-                                Year Published: {file.yearPublished} 
+                                Year Published: {file.yearPublished}
                               </Text>
                               <Text className="text-gray-600 capitalize font-pregular text-sm">
                                 Category: {file.type}
