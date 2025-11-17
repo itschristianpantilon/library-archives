@@ -29,19 +29,38 @@ This is a React Native Expo application for a library archive system that allows
 
 ### Application Bootstrap Flow:
 
-1. **Root Layout** (`app/_layout.jsx`): Initializes database via `initDB()`, loads custom Poppins fonts (9 variants + Magnifico-Daytime-ITC), wraps app in `GestureHandlerRootView`, and sets up Expo Router stack navigation
-2. **Database Initialization** (`constants/db.js`): Creates SQLite database `library.db` and `library` table on first launch
-3. **Navigation Structure**: File-based routing with grouped routes for different operations
+1. **Root Layout** (`app/_layout.jsx`):
+   - Initializes database via `initDB()` which creates both `library` and `users` tables
+   - Loads custom Poppins fonts (9 variants + Magnifico-Daytime-ITC)
+   - Creates `AuthContext` with `isAuthenticated`, `userRole`, `username`, `login()`, and `logout()` functions
+   - Wraps app in `GestureHandlerRootView` and sets up Expo Router stack navigation
+2. **Database Initialization** (`constants/db.js`):
+   - Creates SQLite database `library.db` with two tables: `library` (documents) and `users` (authentication)
+   - Automatically creates default admin account via `initAdminUser()` on first launch
+3. **Navigation Structure**: File-based routing with grouped routes: `(add)`, `(view)`, `(delete)` - access controlled by `AuthContext`
 
 ### Core Architecture:
 
-- **Database Layer** (`constants/db.js`): SQLite database with async functions:
-  - `initDB()` - Opens database and creates table if not exists
-  - `addFile({ title, author, yearPublished, type, path, uploadDate })` - Inserts new document
-  - `getFiles()` - Returns all documents as array
-  - `deleteFile(id)` - Deletes document by ID
-- **Navigation**: Expo Router with grouped routes: `(add)`, `(view)`, `(delete)` - each has `_layout.jsx` and `index.jsx`
+- **Authentication System** (`app/Home.jsx` + `AuthContext`):
+  - Two user roles: **Admin** (full access) and **Guest** (view-only)
+  - Default admin credentials: username `admin`, password `Admin@123`
+  - Guest users skip login and access `(view)` route directly
+  - Admin users authenticate via `authenticateUser(username, password)` before accessing `(add)` and `(delete)` routes
+  - Access control enforced at layout level (e.g., `app/(add)/_layout.jsx` checks `isAuthenticated`)
+
+- **Database Layer** (`constants/db.js`): SQLite database with two tables and async functions:
+  - **Document functions**: `initDB()`, `addFile()`, `getFiles()`, `deleteFile(id)`
+  - **Authentication functions**: `authenticateUser(username, password)`, `initAdminUser()`
+  - Returns structured results: `authenticateUser` returns `{success, role, username}`
+
+- **Navigation**: Expo Router with grouped routes:
+  - `(add)` - Admin-only document upload
+  - `(view)` - Browse documents (accessible to both Admin and Guest)
+  - `(delete)` - Admin-only document deletion
+  - Each route has `_layout.jsx` (navigation config) and `index.jsx` (main screen)
+
 - **File Storage**: Documents copied to `FileSystem.documentDirectory` with absolute paths stored in database
+
 - **Styling**: NativeWind (Tailwind CSS for React Native) with `global.css` and custom font variants
 
 ### Key Features & Files:
@@ -50,57 +69,71 @@ This is a React Native Expo application for a library archive system that allows
    - Two-screen UI: Home screen with upload instructions, form screen for data entry
    - Uses `expo-document-picker` with `type: "*/*"` to accept any file
    - Copies files to app document directory via `FileSystem.copyAsync()`, preserving original filename
-   - Stores metadata (title, author, yearPublished, type) in SQLite
+   - Stores metadata (title, author, publisher, yearPublished, type) in SQLite
    - **Upload date is auto-generated** using `new Date().toLocaleDateString()` on save
    - Supports 3 document types: `book`, `thesis`, `magazine`
-   - Form validation requires all fields + file selection before save
+   - Form validation requires all fields (title, author, publisher, yearPublished) + file selection before save
 
 2. **Document Viewing** (`app/(view)/index.jsx`):
    - Four category tabs: `book`, `thesis`, `magazine`, `reports`
    - **Reports tab is special**: Shows total counts per category + all files grouped by upload date (newest first)
-   - Search functionality via `SearchInput` component (searches title, author, yearPublished)
+   - **Export to Excel**: Compact centered button in Reports tab exports all library data to Excel file with publisher field
+   - Search functionality via `SearchInput` component (searches title, author, publisher, yearPublished)
    - Regular tabs show filtered list for that category with search support
    - Opens PDF reader on item selection, passing `filePath` and `title` as route params
    - Verifies file existence with `FileSystem.getInfoAsync()` before opening
 
 3. **PDF Reader** (`app/pdfReader.jsx`):
    - **Critical component** - recently fixed, exercise caution when modifying
-   - Uses `react-native-pdf` library with **dual-page "book mode" layout**
-   - Displays two pages side-by-side (odd page left, even page right) with green borders
-   - **Navigation advances by 2 pages** to show next spread via `goToNextPage()`/`goToPrevPage()`
-   - Swipe gestures: swipe right on left page for previous, swipe left on right page for next
+   - Uses `react-native-pdf` library with **single-page layout** with green border (`#084526`)
+   - Displays one page at a time, centered on screen at 80% width × 75% height
+   - **Navigation advances by 1 page** via `goToNextPage()`/`goToPrevPage()` functions
+   - Swipe gestures: swipe right for previous page, swipe left for next page (50px threshold)
+   - Screen orientation locked to **portrait mode** via `expo-screen-orientation`
    - **Page count detection**:
-     - Primary: `onLoadComplete` callback (handles multiple signature formats)
-     - Secondary: `onPageChanged` callback
+     - Primary: `onLoadComplete` callback (handles multiple signature formats including object with `numberOfPages`/`pageCount`/`total` properties)
+     - Secondary: `onPageChanged` callback updates both `currentPage` and `totalPages`
      - Fallback: 5-second timeout sets `totalPages=100` if detection fails
    - Supports TXT file viewing with scrollable text display
    - External app sharing via `expo-sharing`
    - **File URIs must include `file://` prefix** - auto-prepends if missing
-   - Last page handling: Shows "End of Document" placeholder if right page exceeds total
+   - Page indicator shows "Page X / Y" or "Loading..." at bottom center
 
 4. **Document Deletion** (`app/(delete)/index.jsx`): Delete functionality for library items
 
 ### Database Schema:
 
-SQLite table `library`:
+SQLite has two tables in `library.db`:
+
+**Table: `library`** (document metadata)
 ```sql
 id INTEGER PRIMARY KEY AUTOINCREMENT
 title TEXT
 author TEXT
+publisher TEXT
 yearPublished TEXT
 type TEXT  -- "book" | "thesis" | "magazine" (NOT "reports")
 path TEXT  -- Absolute path in FileSystem.documentDirectory
 uploadDate TEXT -- Auto-generated via new Date().toLocaleDateString()
 ```
 
+**Table: `users`** (authentication)
+```sql
+id INTEGER PRIMARY KEY AUTOINCREMENT
+username TEXT UNIQUE NOT NULL
+password TEXT NOT NULL
+role TEXT NOT NULL  -- "admin" | "guest"
+```
+
 ### Important Implementation Details:
 
 - **PDF Viewer** (`app/pdfReader.jsx`): This component is complex and has been recently fixed. When modifying:
-  - Page count detection logic handles multiple callback signatures from `react-native-pdf`
-  - Book mode navigation advances by 2 pages for spreads
-  - File URI formatting requires `file://` prefix
+  - Page count detection logic handles multiple callback signatures from `react-native-pdf` (number or object with nested properties)
+  - Navigation advances by 1 page for single-page mode
+  - File URI formatting requires `file://` prefix (auto-prepends if missing at pdfReader.jsx:283)
   - State management: `totalPages`, `currentPage`, `pdfReady`, `loading` flags
   - Timeout fallback (5000ms) prevents indefinite loading state
+  - Orientation locked to portrait via `useEffect` hook with cleanup
 
 - **File Paths**: All document paths in database are absolute paths within `FileSystem.documentDirectory` (e.g., `/path/to/documentDirectory/filename.pdf`)
 
@@ -123,3 +156,10 @@ uploadDate TEXT -- Auto-generated via new Date().toLocaleDateString()
 - **Font System**: Uses Poppins font family with 9 variants (Black, Bold, ExtraBold, ExtraLight, Light, Medium, Regular, SemiBold, Thin) plus Magnifico-Daytime-ITC for branding
 
 - **Color Scheme**: Primary green color is `#084526` (dark forest green) used throughout for buttons, borders, active states
+
+- **Authentication & Access Control**:
+  - `AuthContext` provides: `isAuthenticated`, `userRole`, `username`, `login()`, `logout()`
+  - Admin role required for `(add)` and `(delete)` routes - enforced in layout components
+  - Guest role can only access `(view)` route
+  - Default admin account automatically created on first database initialization
+  - Login validation via `authenticateUser()` checks credentials against `users` table

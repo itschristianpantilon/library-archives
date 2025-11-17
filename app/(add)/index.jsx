@@ -15,6 +15,7 @@ export default function AddPage() {
     title: "",
     author: "",
     yearPublished: "",
+    publisher: "",
     type: "book",
   });
   const [filePath, setFilePath] = useState(null);
@@ -44,9 +45,9 @@ export default function AddPage() {
   // Save to SQLite
 // Save to SQLite
 const saveToDB = async () => {
-  const { title, author, yearPublished, type } = formData;
+  const { title, author, yearPublished, publisher, type } = formData;
 
-  if (!title || !author || !yearPublished || !filePath) {
+  if (!title || !author || !yearPublished || !publisher || !filePath) {
     Alert.alert("Missing Info", "Please fill all fields and select a file.");
     return;
   }
@@ -58,13 +59,14 @@ const saveToDB = async () => {
       title,
       author,
       yearPublished,
+      publisher,
       type,
       path: filePath,
       uploadDate,   // ✅ Save date
     });
 
     Alert.alert("Saved!", "File added to library.");
-    setFormData({ title: "", author: "", yearPublished: "", type: "book" });
+    setFormData({ title: "", author: "", yearPublished: "", publisher: "", type: "book" });
     setFilePath(null);
     setShowAddPage(false);
   } catch (err) {
@@ -89,6 +91,7 @@ const saveToDB = async () => {
                     title: "",
                     author: "",
                     yearPublished: "",
+                    publisher: "",
                   });
                   setFilePath(null);
                   setShowAddPage(false);
@@ -181,6 +184,20 @@ const saveToDB = async () => {
                 }
                 placeholder="Enter year published"
                 keyboardType="numeric"
+                className="w-full p-4 border-2 border-gray-300 rounded-lg text-gray-800 bg-gray-50"
+              />
+            </View>
+
+            <View>
+              <View className="flex-row mt-2">
+                <Text className="text-lg font-semibold text-gray-700 mb-2">Publisher </Text><Text className="text-red-600 text-lg">*</Text>
+              </View>
+              <TextInput
+                value={formData.publisher}
+                onChangeText={(text) =>
+                  setFormData((prev) => ({ ...prev, publisher: text }))
+                }
+                placeholder="Enter publisher name"
                 className="w-full p-4 border-2 border-gray-300 rounded-lg text-gray-800 bg-gray-50"
               />
             </View>

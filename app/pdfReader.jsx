@@ -4,7 +4,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import * as ScreenOrientation from "expo-screen-orientation";
 import Pdf from "react-native-pdf";
+import { GestureDetector, Gesture } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 import icons from "../constants/icons";
 
 
@@ -22,7 +25,27 @@ export default function FixedPdfViewer() {
   const [totalPages, setTotalPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pdfReady, setPdfReady] = useState(false);
-  
+
+  // Lock orientation to portrait when component mounts
+  useEffect(() => {
+    const lockOrientation = async () => {
+      try {
+        await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT);
+        console.log("✅ Screen orientation locked to portrait");
+      } catch (error) {
+        console.warn("Failed to lock screen orientation:", error);
+      }
+    };
+
+    lockOrientation();
+
+    // Unlock orientation when component unmounts
+    return () => {
+      ScreenOrientation.unlockAsync()
+        .then(() => console.log("✅ Screen orientation unlocked"))
+        .catch((error) => console.warn("Failed to unlock screen orientation:", error));
+    };
+  }, []);
 
   useEffect(() => {
     loadFile();
@@ -163,26 +186,26 @@ export default function FixedPdfViewer() {
     }
   };
 
-  
 
-  // Book mode navigation (advance by 2 pages for spreads)
+
+  // Single page navigation
   const goToNextPage = () => {
-    const nextPage = currentPage + 2;
-    if (nextPage <= totalPages) {
-      setCurrentPage(nextPage);
-    } else if (currentPage + 1 <= totalPages) {
-      // If we can't advance by 2, try advancing by 1 (for the last page)
-      setCurrentPage(currentPage + 1);
+    try {
+      if (totalPages > 0 && currentPage < totalPages) {
+        setCurrentPage(prev => Math.min(prev + 1, totalPages));
+      }
+    } catch (err) {
+      console.error("Error navigating to next page:", err);
     }
   };
 
   const goToPrevPage = () => {
-    const prevPage = currentPage - 2;
-    if (prevPage >= 1) {
-      setCurrentPage(prevPage);
-    } else if (currentPage > 1) {
-      // If we can't go back by 2, go to page 1
-      setCurrentPage(1);
+    try {
+      if (totalPages > 0 && currentPage > 1) {
+        setCurrentPage(prev => Math.max(prev - 1, 1));
+      }
+    } catch (err) {
+      console.error("Error navigating to previous page:", err);
     }
   };
 
@@ -193,6 +216,24 @@ export default function FixedPdfViewer() {
   const canGoPrev = () => {
     return totalPages > 0 && currentPage > 1;
   };
+
+  // Swipe gesture handler
+  const swipeGesture = Gesture.Pan()
+    .activeOffsetX([-50, 50])
+    .failOffsetY([-10, 10])
+    .onEnd((event) => {
+      'worklet';
+      const SWIPE_THRESHOLD = 50;
+      const translationX = event?.translationX ?? 0;
+
+      if (translationX > SWIPE_THRESHOLD) {
+        // Swipe right - go to previous page
+        runOnJS(goToPrevPage)();
+      } else if (translationX < -SWIPE_THRESHOLD) {
+        // Swipe left - go to next page
+        runOnJS(goToNextPage)();
+      }
+    });
 
   const renderContent = () => {
     if (loading) {
@@ -254,95 +295,47 @@ export default function FixedPdfViewer() {
     if (fileType === "pdf") {
       const source = { uri: filePath.startsWith("file://") ? filePath : `file://${filePath}` };
 
-      const leftPage = currentPage % 2 === 1 ? currentPage : currentPage - 1;
-      const rightPage = leftPage + 1;
-
       return (
         <View className="w-full h-full items-center justify-center">
-          <View className="flex-row items-center justify-center w-full h-full">
-            {/* Previous */}
-            <TouchableOpacity
-              onPress={goToPrevPage}
-              disabled={!canGoPrev()}
-              className={`flex-row items-center justify-center p-3 rounded-full mr-3 ${
-                canGoPrev() ? "bg-[#084526]" : "bg-gray-300"
-              }`}
-            >
-              <Image
-                source={icons.previous}
-                resizeMode="contain"
-                className="w-5 h-5 mr-1"
-              />
-            </TouchableOpacity>
-
-            {/* Left Page */}
-            <View className="border-[10px] border-[#084526]">
-              <Pdf
-                key={`left-${leftPage}`}
-                source={source}
-                page={leftPage}
-                scrollEnabled={false}
-                style={{
-                  width: Dimensions.get("window").width / 2.5,
-                  height: Dimensions.get("window").height * 0.75,
-                }}
-                onLoadComplete={handlePdfLoadComplete}
-                onPageChanged={handlePageChanged}
-                onError={(err) => {
-                  console.error("Left PDF Error:", err);
-                  setError(`Failed to load PDF: ${err?.message || 'Unknown error'}`);
-                }}
-              />
-            </View>
-
-            {/* Right Page */}
-            <View className="border-r-[10px] border-t-[10px] border-b-[10px] border-[#084526]">
-              {totalPages === 0 || rightPage <= totalPages ? (
-                <Pdf
-                  key={`right-${rightPage}`}
-                  source={source}
-                  page={rightPage}
-                  scrollEnabled={false}
-                  style={{
-                    width: Dimensions.get("window").width / 2.5,
-                    height: Dimensions.get("window").height * 0.75,
-                  }}
-                  onError={(err) => {
-                    console.error("Right PDF Error:", err);
-                  }}
-                />
-              ) : (
-                <View className="flex-1 items-center justify-center bg-gray-800" style={{ width: Dimensions.get("window").width / 2.5, height: Dimensions.get("window").height * 0.75 }}>
-                  <Text className="text-gray-400">End of Document</Text>
-                </View>
-              )}
-            </View>
-
-            {/* Next */}
-            <TouchableOpacity
-              onPress={goToNextPage}
-              disabled={!canGoNext()}
-              className={`flex-row items-center justify-center p-3 rounded-full ml-3 ${
-                canGoNext() ? "bg-[#084526]" : "bg-gray-300"
-              }`}
-            >
-              <Image
-                source={icons.next}
-                resizeMode="contain"
-                className="w-5 h-5 ml-1"
-              />
-            </TouchableOpacity>
+          {/* Single Page - Centered */}
+          <View className="border-[10px] border-[#084526]">
+            <Pdf
+              key={`page-${currentPage}`}
+              source={source}
+              page={currentPage}
+              scrollEnabled={false}
+              style={{
+                width: Dimensions.get("window").width * 0.88,
+                height: Dimensions.get("window").height * 0.78,
+              }}
+              onLoadComplete={handlePdfLoadComplete}
+              onPageChanged={handlePageChanged}
+              onError={(err) => {
+                console.error("PDF Error:", err);
+                setError(`Failed to load PDF: ${err?.message || 'Unknown error'}`);
+              }}
+            />
           </View>
+
+          {/* Transparent Gesture Overlay */}
+          <GestureDetector gesture={swipeGesture}>
+            <View
+              style={{
+                position: 'absolute',
+                width: Dimensions.get("window").width * 0.88,
+                height: Dimensions.get("window").height * 0.78,
+                backgroundColor: 'transparent',
+              }}
+            />
+          </GestureDetector>
 
           {/* Navigation Controls */}
           <View className="flex-row justify-between px-6 py-3 mt-2 rounded-full bg-white absolute bottom-4">
             <Text className="text-gray-700 font-bold self-center">
               {totalPages === 0 ? (
                 "Loading..."
-              ) : rightPage <= totalPages ? (
-                `Pages ${leftPage}-${rightPage} / ${totalPages}`
               ) : (
-                `Page ${leftPage} / ${totalPages}`
+                `Page ${currentPage} / ${totalPages}`
               )}
             </Text>
           </View>

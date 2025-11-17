@@ -3,7 +3,7 @@
     "name": "Library Archive",
     "slug": "library-archives-system",
     "version": "1.0.0",
-    "orientation": "landscape",
+    "orientation": "default",
     "icon": "./assets/icons/libraryLogo.png",
     "scheme": "libraryarchivessystem",
     "userInterfaceStyle": "automatic",

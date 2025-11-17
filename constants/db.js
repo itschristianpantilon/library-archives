@@ -16,9 +16,21 @@ export const initDB = async () => {
       yearPublished TEXT,
       type TEXT,
       path TEXT,
-      uploadDate TEXT
+      uploadDate TEXT,
+      publisher TEXT
     );
   `);
+
+  // Add publisher column to existing tables (if upgrading from old schema)
+  try {
+    await db.execAsync(`ALTER TABLE library ADD COLUMN publisher TEXT;`);
+    console.log("✅ Publisher column added to library table");
+  } catch (error) {
+    // Column already exists, ignore error
+    if (!error.message.includes("duplicate column name")) {
+      console.log("Publisher column already exists or error:", error.message);
+    }
+  }
 
   // Create users table for authentication
   await db.execAsync(`
@@ -34,12 +46,12 @@ export const initDB = async () => {
   await initAdminUser();
 };
 
-export const addFile = async ({ title, author, yearPublished, type, path, uploadDate }) => {
+export const addFile = async ({ title, author, yearPublished, type, path, uploadDate, publisher }) => {
   if (!db) db = await SQLite.openDatabaseAsync("library.db");
 
   await db.runAsync(
-    "INSERT INTO library (title, author, yearPublished, type, path, uploadDate) VALUES (?, ?, ?, ?, ?, ?)",
-    [title, author, yearPublished, type, path, uploadDate]
+    "INSERT INTO library (title, author, yearPublished, type, path, uploadDate, publisher) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [title, author, yearPublished, type, path, uploadDate, publisher || ""]
   );
 };
 
