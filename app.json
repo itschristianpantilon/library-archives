@@ -4,7 +4,7 @@
     "slug": "library-archives-system",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/icons/libraryLogo.png",
+    "icon": "./assets/icons/logo_transparent.png",
     "scheme": "libraryarchivessystem",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -14,7 +14,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icons/libraryLogo.png",
+        "foregroundImage": "./assets/icons/logo_transparent.png",
         "backgroundColor": "#ffffff"
       },
       "permissions": [
@@ -27,14 +27,14 @@
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/icons/libraryLogo.png"
+      "favicon": "./assets/icons/logo_transparent.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icons/libraryLogo.png",
+          "image": "./assets/icons/logo_transparent.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"

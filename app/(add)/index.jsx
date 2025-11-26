@@ -7,9 +7,14 @@ import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
 import { addFile } from "../../constants/db";
 import icons from "../../constants/icons";
+import { useOrientation } from "../../hooks/useOrientation";
 
 export default function AddPage() {
   const [showAddPage, setShowAddPage] = useState(false);
+  const orientation = useOrientation();
+
+  // Select background based on orientation
+  const backgroundImage = orientation === 'portrait' ? icons.backgroundPortrait : icons.background;
 
   const [formData, setFormData] = useState({
     title: "",
@@ -232,8 +237,8 @@ const saveToDB = async () => {
   // Home page with buttons
   return (
     <SafeAreaView className="items-center justify-center w-full h-full ">
-      <Image 
-        source={icons.background}
+      <Image
+        source={backgroundImage}
         className="flex-1 w-full h-full absolute"
         resizeMode="cover"
       />
@@ -248,18 +253,22 @@ const saveToDB = async () => {
 
 
       {/* Upload Instructions */}
-      <View className="px-5 py-3 rounded-3xl w-[65%] mb-8 justify-center items-center bg-white/90 flex-row">
-        <View className="justify-center items-center w-1/3">
-            <CustomButton 
-              title="Upload" 
-              handlePress={() => setShowAddPage(true)} 
+      <View className={`px-5 py-3 rounded-3xl mb-8 justify-center items-center bg-white/90 ${
+        orientation === 'portrait'
+          ? 'w-[90%] max-w-lg flex-col'
+          : 'w-[65%] flex-row'
+      }`}>
+        <View className={`justify-center items-center ${orientation === 'portrait' ? 'mb-4' : 'w-1/3'}`}>
+            <CustomButton
+              title="Upload"
+              handlePress={() => setShowAddPage(true)}
               textStyles="text-white"
               icon={icons.upload}
               iconStyle="w-7 h-7"
-              containerStyles="bg-[#084526]  rounded-full"
+              containerStyles="bg-[#084526] rounded-full"
             />
           </View>
-        <View>
+        <View className={orientation === 'portrait' ? 'w-full' : ''}>
               <Text className="text-xl font-psemibold text-gray-800 text-center mb-2">
                 How to Upload Files
               </Text>
@@ -269,7 +278,7 @@ const saveToDB = async () => {
               <Text className="text-sm text-gray-700 mb-1">4️⃣ Select the correct <Text className="font-semibold">Category</Text> (Book, Thesis, or Magazine).</Text>
               <Text className="text-sm text-gray-700 mb-1">5️⃣ Press <Text className="font-semibold text-green-700">Save</Text> to upload to the archive.</Text>
 
-              <Text className="text-sm text-gray-500 mt-3 text-center">
+              <Text className={`text-gray-500 mt-3 text-center ${orientation === 'portrait' ? 'text-xs' : 'text-sm'}`} numberOfLines={0}>
                 📌 Note: Uploaded files will be stored in the library system and can be viewed or deleted later.
               </Text>
         </View>

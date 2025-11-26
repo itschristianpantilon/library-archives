@@ -11,6 +11,7 @@ import next from '../assets/icons/next.png';
 import previous from '../assets/icons/previous.png';
 
 import background from '../assets/images/background.png';
+import backgroundPortrait from '../assets/images/background_portrait.jpg';
 import lightBackground from '../assets/images/lightBackground.jpg';
 
 export default {
@@ -18,12 +19,13 @@ export default {
     close,
     deleteIcon,
     search,
-    view, 
+    view,
     back,
     scan,
     upload,
     backWhite,
     background,
+    backgroundPortrait,
     lightBackground,
     next,
     previous,

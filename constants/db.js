@@ -83,9 +83,9 @@ export const initAdminUser = async () => {
   if (!existingAdmin) {
     await db.runAsync(
       "INSERT INTO users (username, password, role) VALUES (?, ?, ?)",
-      ["admin", "Admin@123", "admin"]
+      ["SLSU Library", "SLSUADMIN", "admin"]
     );
-    console.log("✅ Admin user created: username=admin, password=Admin@123");
+    console.log("✅ Admin user created: username=SLSU Library, password=SLSUADMIN");
   }
 };
 

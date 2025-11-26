@@ -11,17 +11,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run lint` or `expo lint` - Run ESLint for code linting
 - `npm run reset-project` - Move starter code to app-example and create blank app directory
 
-**Note**: This project uses TypeScript types but JavaScript (.jsx) files. No test framework is currently configured.
+**Note**: This project is configured for TypeScript (tsconfig.json included) but currently uses JavaScript (.jsx) files. No test framework is currently configured.
 
 ## Key Dependencies
 
 - **expo-sqlite** (v15.2.14) - Local SQLite database for file metadata storage
-- **react-native-pdf** (v6.7.7) - PDF rendering with dual-page book mode support
+- **react-native-pdf** (v6.7.7) - PDF rendering with single-page layout support
 - **expo-document-picker** (v13.1.6) - File selection from device
 - **expo-file-system** (v18.1.11) - File operations and local storage
 - **nativewind** (v4.1.23) - Tailwind CSS styling for React Native
 - **expo-router** (v5.1.5) - File-based routing system
 - **react-native-gesture-handler** (v2.24.0) - Gesture system for swipe navigation in PDF reader
+- **xlsx** (v0.18.5) - Excel export functionality for library reports
+
+## Configuration Files
+
+- **app.json** - Expo app configuration, metadata, and platform-specific settings
+- **tailwind.config.js** - NativeWind/Tailwind CSS configuration for styling
+- **babel.config.js** - Babel transpiler configuration for JSX transformation
+- **metro.config.js** - Metro bundler configuration for React Native
+- **tsconfig.json** - TypeScript configuration (project structure configured for future TS migration)
+- **eslint.config.js** - ESLint linting rules and configuration
 
 ## Architecture Overview
 
@@ -163,3 +173,40 @@ role TEXT NOT NULL  -- "admin" | "guest"
   - Guest role can only access `(view)` route
   - Default admin account automatically created on first database initialization
   - Login validation via `authenticateUser()` checks credentials against `users` table
+
+## Dynamic Keyboard Behavior
+
+The admin login form uses `KeyboardAvoidingView` to handle keyboard appearance dynamically across all device sizes (phones and tablets).
+
+### How It Works:
+- **iOS**: Uses `behavior="padding"` - adds space above the keyboard
+- **Android**: Uses `behavior="height"` - shifts the entire view up when keyboard appears
+- **Always Responsive**: The login card automatically adjusts position to stay visible above the keyboard on all screen sizes
+
+### Implementation Details:
+- Home Screen (`app/Home.jsx`): Wrapped in `KeyboardAvoidingView` component
+- Platform-specific behavior: `behavior={Platform.OS === 'ios' ? 'padding' : 'height'}`
+- Standard TextInput fields with native keyboard support
+- Password field uses `secureTextEntry` for security
+- Card maintains fixed width (`w-[35%] max-w-xs`) and small size
+
+### Benefits:
+- Uses native system keyboard (larger and more familiar to users)
+- Automatically adapts to different device sizes and orientations
+- Works on tablets without any custom implementation
+- No additional styling needed - system handles all keyboard interactions
+
+## Common Issues & Troubleshooting
+
+### PDF Viewer Issues
+- **Page count not detecting correctly**: The PDF viewer has fallback logic that sets `totalPages=100` after 5 seconds if page count detection fails. Check the `onLoadComplete` and `onPageChanged` callbacks in `pdfReader.jsx:86-100`.
+- **File URI errors**: Ensure file paths have the `file://` prefix. The viewer auto-prepends it if missing (`pdfReader.jsx:283`), but manually verify paths are absolute.
+- **Swipe navigation not working**: Verify `react-native-gesture-handler` is properly initialized in root layout and swipe threshold (50px) is appropriate for your device.
+
+### Database Issues
+- **Default admin not created**: Run the app fresh on first install to trigger `initAdminUser()`. Delete `library.db` from device storage if needed.
+- **Database locked errors**: Ensure async/await is properly used with all database operations in `constants/db.js`.
+
+### Styling Issues
+- **NativeWind classes not applying**: Rebuild with `npm start` and clear Metro cache with `npm start -- --reset-cache`.
+- **Font not loading**: Verify custom font files exist in `assets/fonts/` and are declared in `app/_layout.jsx` with correct filenames.

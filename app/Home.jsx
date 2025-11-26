@@ -1,19 +1,22 @@
-import { Image, View, Text, TouchableOpacity, TextInput, Alert } from "react-native";
+import { Image, View, Text, TouchableOpacity, TextInput, Alert, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CustomButton from '../components/CustomButton';
 import { router } from "expo-router";
 import icons from '../constants/icons';
-import { useContext, useState } from "react";
+import { useContext, useState, useRef } from "react";
 import { AuthContext } from "./_layout";
 import { authenticateUser } from "../constants/db";
-
-import backgroundImage from "../assets/images/background.png";
+import { useOrientation } from "../hooks/useOrientation";
 
 const Home = () => {
   const { isAuthenticated, login, logout } = useContext(AuthContext);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const orientation = useOrientation();
+
+  // Select background based on orientation
+  const backgroundImage = orientation === 'portrait' ? icons.backgroundPortrait : icons.background;
 
   // Handle Admin button press
   const handleAdminPress = () => {
@@ -65,56 +68,57 @@ const Home = () => {
 
         {/* Show Admin Login Form */}
         {showAdminLogin && !isAuthenticated ? (
-          <View className="bg-white/95 rounded-2xl p-4 mb-10 w-[35%] max-w-xs shadow-lg">
-            <Text className="text-lg font-pbold text-[#084526] text-center mb-3">
-              Admin Login
-            </Text>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 100}
+            className="flex-1 w-full items-center justify-center pb-32"
+          >
+            <View className="bg-white/95 rounded-2xl p-4 w-[35%] max-w-xs shadow-lg">
+              <Text className="text-lg font-pbold text-[#084526] text-center mb-3">
+                Admin Login
+              </Text>
 
-            {/* Username Input */}
-            <View className="mb-2">
-              <Text className="text-gray-700 font-pmedium mb-1 text-xs">Username</Text>
-              <TextInput
-                value={username}
-                onChangeText={setUsername}
-                placeholder="Enter username"
-                className="w-full p-2 border-2 border-gray-300 rounded-lg text-gray-800 bg-white text-xs"
-                autoCapitalize="none"
-              />
-            </View>
+              {/* Username Input */}
+              <View className="mb-2">
+                <Text className="text-gray-700 font-pmedium mb-1 text-xs">Username</Text>
+                <TextInput
+                  value={username}
+                  onChangeText={setUsername}
+                  placeholder="Enter username"
+                  className="w-full p-2 border-2 border-gray-300 rounded-lg text-gray-800 bg-white text-xs"
+                  autoCapitalize="none"
+                />
+              </View>
 
-            {/* Password Input */}
-            <View className="mb-3">
-              <Text className="text-gray-700 font-pmedium mb-1 text-xs">Password</Text>
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Enter password"
-                secureTextEntry
-                className="w-full p-2 border-2 border-gray-300 rounded-lg text-gray-800 bg-white text-xs"
-              />
-            </View>
+              {/* Password Input */}
+              <View className="mb-3">
+                <Text className="text-gray-700 font-pmedium mb-1 text-xs">Password</Text>
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Enter password"
+                  secureTextEntry
+                  className="w-full p-2 border-2 border-gray-300 rounded-lg text-gray-800 bg-white text-xs"
+                />
+              </View>
 
-            {/* Login & Back Buttons - Same Line */}
-            <View className="flex-row gap-2">
-            
-              <TouchableOpacity
-                onPress={() => setShowAdminLogin(false)}
-                className="flex-1 bg-gray-300 py-2 rounded-lg"
-              >
-                <Text className="text-gray-700 text-center font-pmedium text-sm">
-                  Back
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={handleLogin}
-                className="flex-1 bg-[#084526] py-2 rounded-lg"
-              >
-                <Text className="text-white text-center font-pbold text-sm">
-                  Login
-                </Text>
-              </TouchableOpacity>
+              {/* Login & Back Buttons - Same Line */}
+              <View className="flex-row gap-2">
+                <TouchableOpacity
+                  onPress={() => setShowAdminLogin(false)}
+                  className="flex-1 bg-gray-300 py-2 rounded-lg"
+                >
+                  <Text className="text-gray-700 text-center font-pmedium text-sm">Back</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleLogin}
+                  className="flex-1 bg-[#084526] py-2 rounded-lg"
+                >
+                  <Text className="text-white text-center font-pbold text-sm">Login</Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         ) : isAuthenticated ? (
           /* Show Action Buttons when Authenticated */
           <View className="mb-10">
